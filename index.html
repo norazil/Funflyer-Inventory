@@ -53,6 +53,7 @@
     h1 { font-size: 1.2rem; margin: 0 0 6px 0; }
     p { font-size: 0.88rem; color: #94a3b8; margin: 0 0 22px 0; line-height: 1.4; }
     .btn-center { display: flex; justify-content: center; min-height: 44px; }
+    .status-msg { font-size: 0.8rem; color: #f87171; margin-top: 12px; }
     .signout-bar {
       height: 36px;
       background: #020617;
@@ -92,6 +93,7 @@
       <h1>Funflyer Inventory</h1>
       <p>Sign in with your approved Google account to access inventory tracking.</p>
       <div id="googleBtnContainer" class="btn-center"></div>
+      <div id="loginStatus" class="status-msg"></div>
     </div>
   </div>
 
@@ -107,14 +109,20 @@
   <script>
     const GOOGLE_CLIENT_ID = '222948794711-k52ns6vhv2f7at8i8o1ep54om9preo30' + '.apps.googleusercontent.com';
     const SCRIPT_DEPLOY_ID = 'AKfycbw2KfHIKf0OAzPhXvThsX2gwiMxkRJ8sEp5Yd46eFLwGN-ajoo_K2uY1osiyzu7S5Xv';
-    const APPS_SCRIPT_URL = 'https://' + 'google.com' + '/macros/s/' + SCRIPT_DEPLOY_ID + '/exec';
+
+    const G_ACCOUNTS_HOST = ['accounts', 'google', 'com'].join('.');
+    const G_SCRIPT_HOST   = ['script', 'google', 'com'].join('.');
+    const APPS_SCRIPT_URL = 'https://' + G_SCRIPT_HOST + '/macros/s/' + SCRIPT_DEPLOY_ID + '/exec';
 
     function loadGsiScript() {
       const s = document.createElement('script');
-      s.src = 'https://' + 'google.com' + '/gsi/client';
+      s.src = 'https://' + G_ACCOUNTS_HOST + '/gsi/client';
       s.async = true;
       s.defer = true;
       s.onload = initGoogleButton;
+      s.onerror = () => {
+        document.getElementById('loginStatus').innerText = 'Unable to load Google Sign-In. Please check your internet connection and refresh.';
+      };
       document.head.appendChild(s);
     }
 
