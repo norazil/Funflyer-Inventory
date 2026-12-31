@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Funflyer Inventory Tracking System</title>
   <link rel="manifest" href="manifest.json">
-  <script src="https://google.com" async defer></script>
+  <script src="https://google.com" async defer onload="initGoogleButton()"></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -53,7 +53,7 @@
     }
     h1 { font-size: 1.2rem; margin: 0 0 6px 0; }
     p { font-size: 0.88rem; color: #94a3b8; margin: 0 0 22px 0; line-height: 1.4; }
-    .btn-center { display: flex; justify-content: center; }
+    .btn-center { display: flex; justify-content: center; min-height: 44px; }
     .signout-bar {
       height: 36px;
       background: #020617;
@@ -92,23 +92,7 @@
       <div class="logo-badge">FF</div>
       <h1>Funflyer Inventory</h1>
       <p>Sign in with your approved Google account to access inventory tracking.</p>
-      <div class="btn-center">
-        <div id="g_id_onload"
-             data-client_id="222948794711-k52ns6vhv2f7at8i8o1ep54om9preo30.apps.googleusercontent.com"
-             data-context="signin"
-             data-ux_mode="popup"
-             data-callback="handleGoogleLogin"
-             data-auto_prompt="false">
-        </div>
-        <div class="g_id_signin"
-             data-type="standard"
-             data-shape="rectangular"
-             data-theme="filled_blue"
-             data-text="signin_with"
-             data-size="large"
-             data-logo_alignment="left">
-        </div>
-      </div>
+      <div id="googleBtnContainer" class="btn-center"></div>
     </div>
   </div>
 
@@ -122,7 +106,21 @@
   </div>
 
   <script>
+    const GOOGLE_CLIENT_ID = '222948794711-k52ns6vhv2f7at8i8o1ep54om9preo30.apps.googleusercontent.com';
     const APPS_SCRIPT_URL = 'https://google.com';
+
+    function initGoogleButton() {
+      if (!window.google || !google.accounts || !google.accounts.id) return;
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleLogin,
+        auto_select: false
+      });
+      google.accounts.id.renderButton(
+        document.getElementById('googleBtnContainer'),
+        { theme: 'filled_blue', size: 'large', shape: 'rectangular', text: 'signin_with' }
+      );
+    }
 
     function parseJwt(token) {
       const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -157,12 +155,14 @@
       document.getElementById('appFrame').src = 'about:blank';
       document.getElementById('appScreen').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
+      initGoogleButton();
     }
 
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js');
       }
+      initGoogleButton();
       const savedToken = localStorage.getItem('ff_google_token');
       if (savedToken) {
         launchApp(savedToken);
@@ -171,4 +171,3 @@
   </script>
 </body>
 </html>
-
