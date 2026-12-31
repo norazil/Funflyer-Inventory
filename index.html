@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Funflyer Inventory Tracking System</title>
   <link rel="manifest" href="manifest.json">
+  <script src="https://google.com" async defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -19,53 +20,155 @@
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .top-bar {
-      height: 38px;
+    .login-screen {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .login-card {
       background: #1e293b;
-      border-bottom: 1px solid #334155;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .logo-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 1.6rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.2rem; margin: 0 0 6px 0; }
+    p { font-size: 0.88rem; color: #94a3b8; margin: 0 0 22px 0; line-height: 1.4; }
+    .btn-center { display: flex; justify-content: center; }
+    .signout-bar {
+      height: 36px;
+      background: #020617;
+      border-bottom: 1px solid #1e293b;
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 0 12px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: #94a3b8;
     }
-    .fix-btn {
-      background: #2563eb;
-      color: #fff;
-      text-decoration: none;
-      padding: 5px 10px;
+    .signout-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
       border-radius: 6px;
-      font-weight: 700;
-      font-size: 0.75rem;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
     }
     iframe {
       border: none;
       width: 100%;
-      height: calc(100dvh - 38px);
+      height: calc(100dvh - 36px);
       display: block;
     }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <span>Funflyer Inventory App</span>
-    <a class="fix-btn" href="https://google.com">
-      Seeing 401 Error? Tap Here
-    </a>
+
+  <!-- GOOGLE SIGN-IN SCREEN -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="logo-badge">FF</div>
+      <h1>Funflyer Inventory</h1>
+      <p>Sign in with your approved Google account to access inventory tracking.</p>
+      <div class="btn-center">
+        <div id="g_id_onload"
+             data-client_id="PASTE_YOUR_GOOGLE_CLIENT_ID_HERE"
+             data-context="signin"
+             data-ux_mode="popup"
+             data-callback="handleGoogleLogin"
+             data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+             data-type="standard"
+             data-shape="rectangular"
+             data-theme="filled_blue"
+             data-text="signin_with"
+             data-size="large"
+             data-logo_alignment="left">
+        </div>
+      </div>
+    </div>
   </div>
 
-  <iframe
-    src="https://script.google.com/macros/s/AKfycbw2KfHIKf0OAzPhXvThsX2gwiMxkRJ8sEp5Yd46eFLwGN-ajoo_K2uY1osiyzu7S5Xv/exec"
-    allow="camera; microphone; clipboard-read; clipboard-write">
-  </iframe>
+  <!-- APP SCREEN AFTER GOOGLE LOGIN -->
+  <div id="appScreen" class="hidden">
+    <div class="signout-bar">
+      <span id="signedEmailLabel">Signed in</span>
+      <button type="button" class="signout-btn" onclick="signOutGoogle()">Switch Account</button>
+    </div>
+    <iframe id="appFrame" allow="camera; microphone; clipboard-read; clipboard-write"></iframe>
+  </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
-      });
+    const APPS_SCRIPT_URL = 'https://google.com';
+
+    function parseJwt(token) {
+      const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(base64));
     }
+
+    function launchApp(token) {
+      try {
+        const payload = parseJwt(token);
+        if (payload.exp && payload.exp * 1000 < Date.now()) {
+          signOutGoogle();
+          return;
+        }
+        document.getElementById('signedEmailLabel').innerText = payload.email || 'Signed in';
+        document.getElementById('appFrame').src = APPS_SCRIPT_URL + '?id_token=' + encodeURIComponent(token);
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+      } catch (e) {
+        signOutGoogle();
+      }
+    }
+
+    function handleGoogleLogin(response) {
+      if (response && response.credential) {
+        localStorage.setItem('ff_google_token', response.credential);
+        launchApp(response.credential);
+      }
+    }
+
+    function signOutGoogle() {
+      localStorage.removeItem('ff_google_token');
+      document.getElementById('appFrame').src = 'about:blank';
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js');
+      }
+      const savedToken = localStorage.getItem('ff_google_token');
+      if (savedToken) {
+        launchApp(savedToken);
+      }
+    });
   </script>
 </body>
 </html>
+
